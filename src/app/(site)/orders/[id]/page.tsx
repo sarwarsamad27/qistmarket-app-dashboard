@@ -47,6 +47,8 @@ const EditableField = ({
 }) => {
     const [isEditing, setIsEditing] = useState(false)
     const [inputValue, setInputValue] = useState(value || '')
+    // Re-sync after the page refetches, so the next edit starts from the saved value.
+    useEffect(() => { if (!isEditing) setInputValue(value || '') }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
     const [isSaving, setIsSaving] = useState(false)
     const [showHistory, setShowHistory] = useState(false)
 
@@ -55,7 +57,7 @@ const EditableField = ({
     )
 
     const handleSave = async () => {
-        if (inputValue === value) {
+        if (String(inputValue).trim() === String(value ?? '').trim()) {
             setIsEditing(false)
             return
         }
@@ -77,8 +79,6 @@ const EditableField = ({
         setInputValue(value || '')
         setIsEditing(false)
     }
-
-    if (!shouldDisplay(value) && !isEditing) return null
 
     return (
         <div className={className}>
@@ -120,7 +120,7 @@ const EditableField = ({
                 >
                     <div className="flex justify-between items-start">
                         <div className="flex-1 whitespace-pre-wrap">
-                            {value}
+                            {shouldDisplay(value) ? value : <span className="text-gray-400">— (empty, click to add)</span>}
                         </div>
                         <span className="text-xs text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity ml-2">
                             Click to edit
