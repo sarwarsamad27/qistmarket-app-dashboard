@@ -78,6 +78,10 @@ type HistoryCategory = {
     count: number;
     total: number;
     transactions: HistoryTransaction[];
+    // Shown for information only — not part of Expected Cash (e.g. installments an
+    // officer collected that reach the drawer later through Cash from Recovery).
+    info_only?: boolean;
+    note?: string;
 };
 
 export default function CashRegisterPage() {
@@ -554,7 +558,7 @@ export default function CashRegisterPage() {
                         <ScrollText size={14} /> Transaction History
                     </h2>
                     <span className="text-[10px] font-bold text-gray-400">
-                        {historyCategories.reduce((s, c) => s + c.count, 0)} total transactions
+                        {historyCategories.filter(c => !c.info_only).reduce((s, c) => s + c.count, 0)} total transactions
                     </span>
                 </div>
 
@@ -570,6 +574,9 @@ export default function CashRegisterPage() {
                         {historyCategories.map((cat) => {
                             const isExpanded = expandedCategories.has(cat.key);
                             const isOutflow = cat.key === "expenses" || cat.key === "vendor_payments" || cat.key === "bank_deposits";
+                            const isInfo = Boolean(cat.info_only);
+                            const amountClass = isInfo ? "text-blue-600" : isOutflow ? "text-rose-500" : "text-emerald-600";
+                            const sign = isInfo ? "" : isOutflow ? "− " : "+ ";
                             return (
                                 <div key={cat.key}>
                                     <button
@@ -588,13 +595,18 @@ export default function CashRegisterPage() {
                                                 <ChevronRight size={16} className="text-gray-400 flex-shrink-0" />
                                             )}
                                             <Receipt size={16} className="text-gray-400 flex-shrink-0" />
-                                            <span className="text-sm font-bold text-gray-800 dark:text-white">{cat.label}</span>
+                                            <div className="min-w-0">
+                                                <span className="text-sm font-bold text-gray-800 dark:text-white">{cat.label}</span>
+                                                {cat.note && (
+                                                    <div className="text-[10px] font-semibold text-blue-500">{cat.note}</div>
+                                                )}
+                                            </div>
                                             <span className="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-meta-4 px-2 py-0.5 rounded-full">
                                                 {cat.count}
                                             </span>
                                         </div>
-                                        <span className={`text-sm font-black tabular-nums ${isOutflow ? "text-rose-500" : "text-emerald-600"}`}>
-                                            {isOutflow ? "−" : "+"} PKR {cat.total.toLocaleString()}
+                                        <span className={`text-sm font-black tabular-nums ${amountClass}`}>
+                                            {sign}PKR {cat.total.toLocaleString()}
                                         </span>
                                     </button>
 
@@ -610,8 +622,8 @@ export default function CashRegisterPage() {
                                                                 <Calendar size={10} /> {formatExactDate(t.date, 'DD MMM YYYY, hh:mm A')}
                                                             </div>
                                                         </div>
-                                                        <div className={`font-black tabular-nums flex-shrink-0 ml-3 ${isOutflow ? "text-rose-500" : "text-emerald-600"}`}>
-                                                            {isOutflow ? "−" : "+"} PKR {t.amount.toLocaleString()}
+                                                        <div className={`font-black tabular-nums flex-shrink-0 ml-3 ${amountClass}`}>
+                                                            {sign}PKR {t.amount.toLocaleString()}
                                                         </div>
                                                     </div>
                                                 ))}
