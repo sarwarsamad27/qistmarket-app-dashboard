@@ -808,18 +808,18 @@ const OrderListContent = ({ forcedStatus, forcedChannel, apiEndpoint, hideAction
   }
 
   const handleEditClick = (order: Order) => {
-    void runWithAuthorization(() => {
-      setSelectedOrder(order)
-      setNewProductName(order.product_name)
-      setSelectedCategory('')
-      setSelectedSubcategory('')
-      setSelectedProduct(null)
-      setSelectedPlan(null)
-      setEditModalOpen(true)
-    })
+    setSelectedOrder(order)
+    setNewProductName(order.product_name)
+    setSelectedCategory('')
+    setSelectedSubcategory('')
+    setSelectedProduct(null)
+    setSelectedPlan(null)
+    setEditModalOpen(true)
   }
 
-  const saveEditedOrder = async () => {
+  // Edit Item asks no OTP (client, 02/12/2026). Only if the order already has a ledger does the
+  // server want the Super Admin OTP; then the OTP box opens and the save runs again once.
+  const saveEditedOrder = async (afterOtp = false): Promise<void> => {
     if (!selectedOrder || !selectedProduct || !selectedPlan) return
     setIsSubmitting(true)
     try {
@@ -840,6 +840,10 @@ const OrderListContent = ({ forcedStatus, forcedChannel, apiEndpoint, hideAction
       })
 
       const data = await res.json()
+      if (res.status === 403 && !afterOtp && data.code === 'LEDGER_PRICING_OTP_REQUIRED') {
+        void runWithAuthorization(() => saveEditedOrder(true))
+        return
+      }
       if (!res.ok || data.success === false) throw new Error(data.message || data.error?.message || 'Update failed')
 
       toast.success(data.message || 'Order updated successfully')
@@ -858,7 +862,7 @@ const OrderListContent = ({ forcedStatus, forcedChannel, apiEndpoint, hideAction
 
   const confirmEdit = () => {
     if (!selectedOrder || !selectedProduct || !selectedPlan) return
-    void runWithAuthorization(saveEditedOrder)
+    void saveEditedOrder()
   }
 
   const handleViewClick = (order: Order) => {

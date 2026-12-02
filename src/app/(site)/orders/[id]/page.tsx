@@ -974,7 +974,9 @@ export default function OrderDetailsPage() {
         }
     }, [selectedCategory, products]);
 
-    const saveSelectedProductPlan = async () => {
+    // Edit Item asks no OTP (client, 02/12/2026). Only if the order already has a ledger does the
+    // server want the Super Admin OTP; then the OTP box opens and the save runs again once.
+    const saveSelectedProductPlan = async (afterOtp = false): Promise<void> => {
         if (!order || !selectedProduct || !selectedPlan) return;
         setIsSubmitting(true);
         try {
@@ -993,6 +995,13 @@ export default function OrderDetailsPage() {
                     total_amount: selectedPlan.totalPrice
                 }),
             });
+            if (res.status === 403 && !afterOtp) {
+                const body = await res.clone().json().catch(() => null);
+                if (body?.code === 'LEDGER_PRICING_OTP_REQUIRED') {
+                    void runWithAuthorization(() => saveSelectedProductPlan(true));
+                    return;
+                }
+            }
             if (!res.ok) throw new Error(await apiErrorMessage(res, "Update failed"));
             await fetchOrder();
             setEditModalOpen(false);
@@ -1010,7 +1019,7 @@ export default function OrderDetailsPage() {
 
     const confirmEdit = () => {
         if (!order || !selectedProduct || !selectedPlan) return;
-        void runWithAuthorization(saveSelectedProductPlan);
+        void saveSelectedProductPlan();
     };
 
     const confirmCancel = async () => {
@@ -1103,14 +1112,14 @@ export default function OrderDetailsPage() {
             <div className="mt-4 flex flex-wrap justify-end gap-3 mb-6 font-medium">
                 {user?.role === "Super Admin" && order.status !== "delivered" && (
                     <button
-                        onClick={() => void runWithAuthorization(() => {
+                        onClick={() => {
                             setNewProductName(order.product_name);
                             setSelectedCategory('');
                             setSelectedSubcategory('');
                             setSelectedProduct(null);
                             setSelectedPlan(null);
                             setEditModalOpen(true);
-                        })}
+                        }}
                         className="rounded-md bg-primary px-6 py-2 text-white hover:bg-opacity-90 shadow-md transition-colors"
                     >
                         Edit Item
