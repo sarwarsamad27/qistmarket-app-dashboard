@@ -206,8 +206,21 @@ const ConvertSalePage = ({ params }: { params: Promise<{ id: string }> }) => {
     setOrderData((prev: any) => ({ ...prev, product_name: product.name }));
     setProductSearchTerm(product.name);
     setIsProductDropdownOpen(false);
-    const generatedPlans = calculateInstallments(product.category_name || 'General', product.price || 0);
-    setSelectedProduct((prev: any) => ({ ...prev, plans: generatedPlans }));
+    // The website's own plans (what qistmarket.pk shows); the EMI formula only prices a
+    // product with no active website plans.
+    const websitePlans = (product.ProductInstallments || [])
+      .filter((p: any) => p.isActive !== false && Number(p.months) > 0)
+      .map((p: any) => ({
+        months: Number(p.months),
+        advanceAmount: Number(p.advance) || 0,
+        monthlyAmount: Number(p.monthlyAmount) || 0,
+        totalPrice: Number(p.totalPrice) || 0,
+      }))
+      .sort((a: any, b: any) => a.months - b.months);
+    const plans = websitePlans.length > 0
+      ? websitePlans
+      : calculateInstallments(product.category_name || 'General', product.price || 0);
+    setSelectedProduct((prev: any) => ({ ...prev, plans }));
   };
 
   const handlePlanSelect = (plan: any) => {
@@ -240,8 +253,10 @@ const ConvertSalePage = ({ params }: { params: Promise<{ id: string }> }) => {
 
     if (months > 0) {
         const remaining = total - adv;
-        const newMonthly = roundUp(remaining / months);
-        const finalTotal = adv + (newMonthly * months);
+        // Unchanged advance keeps the plan's own monthly and total (the website's figures).
+        const keepPlan = currentPlan && adv === Number(currentPlan.advanceAmount) && Number(currentPlan.monthlyAmount) > 0;
+        const newMonthly = keepPlan ? Number(currentPlan.monthlyAmount) : roundUp(remaining / months);
+        const finalTotal = keepPlan ? Number(currentPlan.totalPrice) : adv + (newMonthly * months);
 
         setOrderData((prev: any) => ({ 
             ...prev, 

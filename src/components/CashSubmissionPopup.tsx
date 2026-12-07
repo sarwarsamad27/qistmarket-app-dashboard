@@ -41,7 +41,9 @@ export function CashSubmissionPopup({ socket }: { socket: any }) {
     const handleRequest = (payload: CashSubmissionData & { target_outlet_id?: number }) => {
       console.log("Cash submission request received:", payload);
       const role = user?.role?.toLowerCase() || "";
-      const isAccountsUser = ["accountant", "admin", "super admin"].includes(role);
+      // Super Admin should never get the live cash-collection OTP popup.
+      if (role === "super admin") return;
+      const isAccountsUser = ["accountant", "admin"].includes(role);
       const myOutletId = user?.outlet_id;
 
       // STRICT FILTER: If targeted at an outlet, ONLY show if it matches my outlet ID exactly.

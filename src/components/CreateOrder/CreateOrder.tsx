@@ -284,13 +284,15 @@ const CreateOrders: React.FC = () => {
     setCalcResults(calculateInstallmentPlans(installmentFormula, category, price, { customPrice: true }));
   };
 
-  // Plans shown for a catalog product: the EMI formula wins (client decision, Nov 2026),
-  // computed from the product's website price. Deal plans (special price) stay as-is,
-  // and the website plans are only used when no formula tier covers the product.
+  // Plans shown for a catalog product: exactly the plans qistmarket.pk shows (client
+  // decision, Dec 2026 — the customer pays the website price at creation and delivery).
+  // The EMI formula only prices a catalog product that has no active website plans.
   const productPlans = useMemo(() => {
     if (!selectedProduct) return [];
-    const websitePlans = (selectedProduct.ProductInstallments || []).filter((p: any) => p.isActive);
-    const dealPlans = websitePlans.filter((p: any) => p.dealId);
+    const websitePlans = (selectedProduct.ProductInstallments || [])
+      .filter((p: any) => p.isActive !== false)
+      .sort((a: any, b: any) => Number(a.months) - Number(b.months));
+    if (websitePlans.length > 0) return websitePlans;
     const price = Number(selectedProduct.price);
     const formulaPlans = price > 0
       ? calculateInstallmentPlans(installmentFormula, selectedProduct.category_name || '', price).map((p) => ({
@@ -302,8 +304,7 @@ const CreateOrders: React.FC = () => {
           isActive: true,
         }))
       : [];
-    if (formulaPlans.length === 0) return websitePlans;
-    return [...dealPlans, ...formulaPlans];
+    return formulaPlans;
   }, [selectedProduct, installmentFormula]);
 
   // Filter channels based on role
@@ -401,8 +402,12 @@ const CreateOrders: React.FC = () => {
       // Valid range: [plan.advance, plan.totalPrice)
       if (newAdvance >= selectedPlan.advance && newAdvance < selectedPlan.totalPrice) {
         const remaining = selectedPlan.totalPrice - newAdvance;
-        const newMonthly = roundUp(remaining / selectedPlan.months);
-        
+        // Unchanged advance keeps the plan's own monthly (the website's figure); only a
+        // raised advance is re-spread.
+        const newMonthly = newAdvance === Number(selectedPlan.advance) && Number(selectedPlan.monthlyAmount) > 0
+          ? Number(selectedPlan.monthlyAmount)
+          : roundUp(remaining / selectedPlan.months);
+
         setFormData(prev => ({
           ...prev,
           advance_amount: newAdvance.toString(),
