@@ -102,7 +102,7 @@ interface Order {
   verification: VerificationNested | null
   // Present only while status is 'awaiting_paytrigger_enrollment'. A non-empty
   // paytrigger_devices means this is a real PayTrigger-gated device (Tecno/
-  // Infinix/Itel, enrollment toggle on) — completed only by the PayTrigger
+  // Infinix/Itel/Villaon, enrollment toggle on) — completed only by the PayTrigger
   // webhook, never by a manual lock-screen photo. Empty/absent means this is
   // a manual "Waiting For Software Activation" pending delivery (unsupported
   // brand, or the toggle was off) — the manual lock-screen photo is the only
@@ -1378,7 +1378,7 @@ const OrderListContent = ({ forcedStatus, forcedChannel, apiEndpoint, hideAction
                 {/* Software Activation / Manual Lock Screen Photo actions for awaiting_paytrigger_enrollment */}
                 {!hideActions && orderStatus === 'awaiting_paytrigger_enrollment' && (
                   <>
-                    {/* A real PayTrigger-gated device (Tecno/Infinix/Itel, toggle on) can
+                    {/* A real PayTrigger-gated device (Tecno/Infinix/Itel/Villaon, toggle on) can
                         only be completed by the PayTrigger webhook — no manual upload option.
                         Only a manual "Waiting For Software Activation" pending delivery
                         (unsupported brand, or toggle off) gets the lock-screen photo option. */}
