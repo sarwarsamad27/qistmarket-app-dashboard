@@ -931,7 +931,7 @@ const UsersTable = () => {
 
       await fetchUsers();
       setEditModalOpen(false);
-      toast.success("User updated successfully!");
+      toast.success(responseData.message || "User updated successfully!");
     } catch (err: any) {
       console.error("Update error:", err);
       toast.error(err.message || "Failed to update user");
@@ -1237,6 +1237,11 @@ const UsersTable = () => {
                   <option key={outlet.id} value={outlet.id}>{outlet.name} ({outlet.code})</option>
                 ))}
               </select>
+              {selectedUser?.outlet_id && String(formData.outlet_id || "") !== String(selectedUser.outlet_id) && (
+                <p className="mt-1.5 text-xs text-amber-600">
+                  Outlet transfer: all existing data stays with the current outlet, the user starts fresh at the new one and must log in again. Anything pending stays pending there and shows again if the user is transferred back.
+                </p>
+              )}
             </div>
           )}
 

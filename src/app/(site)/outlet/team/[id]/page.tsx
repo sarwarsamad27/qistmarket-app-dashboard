@@ -194,6 +194,7 @@ export default function OfficerDetailsPage({ params }: { params: Promise<{ id: s
                     </div>
                     
                     <div className="flex flex-col gap-3">
+                        {details?.officer?.status !== 'transferred' && (
                         <button 
                             onClick={toggleStatus}
                             disabled={statusLoading}
@@ -206,6 +207,7 @@ export default function OfficerDetailsPage({ params }: { params: Promise<{ id: s
                             {statusLoading ? <RefreshCw size={18} className="animate-spin" /> : details?.officer?.status === 'active' ? <ToggleLeft size={18} /> : <ToggleRight size={18} />}
                             {details?.officer?.status === 'active' ? 'Disable Account' : 'Enable Account'}
                         </button>
+                        )}
                         <button 
                             onClick={() => setTraceModalOpen(true)}
                             className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm"
