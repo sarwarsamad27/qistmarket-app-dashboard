@@ -439,8 +439,8 @@ export default function SelfPickupPage() {
     } else {
       setSuggestedPlans([]);
     }
-    // Detect PayTrigger eligibility (Tecno / Infinix / Itel / Villaon)
-    const ptEligible = /(tecno|infinix|itel|villaon)/i.test(item.product_name || '');
+    // Detect PayTrigger eligibility (Tecno / Infinix / Itel)
+    const ptEligible = /(tecno|infinix|itel)/i.test(item.product_name || '');
     setIsPtEligible(ptEligible);
     // Only default the toggle on when it's actually shown (eligible brand) —
     // otherwise the flag would still submit as true underneath a hidden toggle.
@@ -1690,7 +1690,7 @@ function PaytriggerProcessingScreen({ order, delivery, onExit }: { order: any; d
           </div>
         )}
 
-        {/* A real PayTrigger-gated device (Tecno/Infinix/Itel/Villaon, toggle on) can only be
+        {/* A real PayTrigger-gated device (Tecno/Infinix/Itel, toggle on) can only be
             completed by the PayTrigger webhook — no manual upload option is shown.
             A manual "Waiting For Software Activation" pending delivery (unsupported
             brand, or the toggle was off) has no PayTrigger device, so this photo
