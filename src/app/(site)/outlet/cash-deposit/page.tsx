@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, Fragment } from "react";
+import { usePaymentChannels } from "@/hooks/usePaymentChannels";
 import Cookies from "js-cookie";
 import { toast } from "react-hot-toast";
 import { useLiveRefresh } from "@/lib/liveRefresh";
@@ -70,6 +71,7 @@ export default function CashDepositPage() {
     // Deposit State
     const [amount, setAmount] = useState("");
     const [paymentMethod, setPaymentMethod] = useState("manual_deposit");
+    const channels = usePaymentChannels();
     const [bankAccountId, setBankAccountId] = useState("");
     const [receiptId, setReceiptId] = useState("");
     const [description, setDescription] = useState("");
@@ -375,8 +377,8 @@ export default function CashDepositPage() {
                                     <label className="mb-2.5 block text-black dark:text-white">Payment Method <span className="text-meta-1">*</span></label>
                                     <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full rounded border-[1.5px] border-stroke bg-transparent py-3 px-5 font-medium outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:focus:border-primary">
                                         <option value="manual_deposit">Manual Bank Deposit</option>
-                                        <option value="1bill">1Bill Payment</option>
-                                        <option value="qr_payment">QR Payment</option>
+                                        {channels.onebill_enabled && <option value="1bill">1Bill Payment</option>}
+                                        {channels.smartpay_enabled && <option value="qr_payment">QR Payment</option>}
                                     </select>
                                 </div>
                             </div>

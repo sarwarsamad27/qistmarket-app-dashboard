@@ -28,6 +28,7 @@ import {
   ArrowDown,
   ArrowUpDown
 } from "lucide-react";
+import { usePaymentChannels } from "@/hooks/usePaymentChannels";
 import SmartPayQrModal from "@/components/Installments/SmartPayQrModal";
 import InstallmentNotesHistory from "@/components/Installments/InstallmentNotesHistory";
 import DateRangeFilter, { type DateRange } from "@/components/Accounts/DateRangeFilter";
@@ -213,6 +214,7 @@ function InstallmentsViewContent({ adminMode = false }: InstallmentsViewProps) {
   const [noteHistoryKey, setNoteHistoryKey] = useState(0);
 
   // QR Modal state
+  const { smartpay_enabled: smartPayOn } = usePaymentChannels();
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrOrderId, setQrOrderId] = useState<number | null>(null);
   const [qrMonthNumber, setQrMonthNumber] = useState<number | null>(null);
@@ -1339,7 +1341,7 @@ function InstallmentsViewContent({ adminMode = false }: InstallmentsViewProps) {
                         ) : (
                           <span className="text-gray-400 italic text-xs">Not Generated</span>
                         )}
-                                              {inst.status !== "paid" && (
+                                              {smartPayOn && inst.status !== "paid" && (
                           <button
                             type="button"
                             onClick={() => {
@@ -1432,7 +1434,7 @@ function InstallmentsViewContent({ adminMode = false }: InstallmentsViewProps) {
                           >
                             <Edit3 className="h-4.5 w-4.5" />
                           </button>
-                          {inst.status !== "paid" && (
+                          {smartPayOn && inst.status !== "paid" && (
                               <button
                                   onClick={() => {
                                       setQrOrderId(inst.order_id);

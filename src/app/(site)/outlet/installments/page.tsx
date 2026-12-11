@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
 import InstallmentsTable from "@/components/Installments/InstallmentsTable";
 import InstallmentPaymentModal from "@/components/Installments/InstallmentPaymentModal";
+import { usePaymentChannels } from "@/hooks/usePaymentChannels";
 import SmartPayQrModal from "@/components/Installments/SmartPayQrModal";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -24,6 +25,7 @@ const pkr = (n: number) => `PKR ${Number(n || 0).toLocaleString()}`;
 
 // ── Global Search Panel ──────────────────────────────────────────────────────
 function GlobalInstallmentSearch({ onPay, onGenerateQR }: { onPay: (order: any, inst: any) => void, onGenerateQR: (order: any, inst: any) => void }) {
+    const { smartpay_enabled: smartPayOn } = usePaymentChannels();
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<any[]>([]);
     const [loading, setLoading] = useState(false);
@@ -320,7 +322,7 @@ function GlobalInstallmentSearch({ onPay, onGenerateQR }: { onPay: (order: any, 
                                                                     >
                                                                         {isPartial ? 'PAY REST' : 'PAY'}
                                                                     </button>
-                                                                    <button
+                                                                    {smartPayOn && <button
                                                                         onClick={() => { onGenerateQR(order, inst); setShowPanel(false); }}
                                                                         className="text-gray-500 hover:text-[#2b6cb0] hover:bg-blue-50 dark:hover:bg-gray-700 p-1.5 rounded-lg transition-colors border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800"
                                                                         title="Generate SmartPay QR"
@@ -328,7 +330,7 @@ function GlobalInstallmentSearch({ onPay, onGenerateQR }: { onPay: (order: any, 
                                                                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                                                                         </svg>
-                                                                    </button>
+                                                                    </button>}
                                                                 </>
                                                             )}
                                                             {!isPaid && !isPayable && (

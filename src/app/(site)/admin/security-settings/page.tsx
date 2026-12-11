@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
-import { ShieldCheck, ShieldOff, KeyRound, MessageSquare, PhoneCall, Save, Loader2, AlertTriangle, CheckCircle2, Link as LinkIcon } from "lucide-react";
+import { ShieldCheck, ShieldOff, KeyRound, MessageSquare, PhoneCall, Save, Loader2, AlertTriangle, CheckCircle2, Link as LinkIcon, CreditCard } from "lucide-react";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import PageHeader from "@/components/Accounts/PageHeader";
 
@@ -29,6 +29,38 @@ export default function AdminSecuritySettingsPage() {
   const [paymentInstructionsUrl, setPaymentInstructionsUrl] = useState("");
   const [paymentLinkLoading, setPaymentLinkLoading] = useState(true);
   const [paymentLinkSaving, setPaymentLinkSaving] = useState(false);
+
+  // Online payment channels (SmartPay / 1Bill); null until loaded
+  const [channels, setChannels] = useState<{ smartpay_enabled: boolean; onebill_enabled: boolean } | null>(null);
+  const [channelsError, setChannelsError] = useState(false);
+  const [channelSaving, setChannelSaving] = useState<string | null>(null);
+
+  const loadChannels = () => {
+    setChannelsError(false);
+    fetch(`${BACKEND_URL}/api/admin-panel/payment-channels`, { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((json) => { if (!json.success) throw new Error(json.message); setChannels(json.settings); })
+      .catch((err) => { console.error("Failed to load payment channels:", err); setChannelsError(true); });
+  };
+
+  const toggleChannel = async (key: "smartpay_enabled" | "onebill_enabled", label: string, on: boolean) => {
+    setChannelSaving(key);
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/admin-panel/settings/payment-channels`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ [key]: on }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || "Failed to save");
+      setChannels(json.settings);
+      toast.success(`${label} turned ${on ? "ON" : "OFF"}`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save");
+    } finally {
+      setChannelSaving(null);
+    }
+  };
 
   const loadStatus = () => {
     setLoading(true);
@@ -70,6 +102,7 @@ export default function AdminSecuritySettingsPage() {
     loadStatus();
     loadOtpSettings();
     loadPaymentInstructionsLink();
+    loadChannels();
   }, []);
 
   const handleSaveOtpSettings = async () => {
@@ -314,6 +347,48 @@ export default function AdminSecuritySettingsPage() {
                   <><Save className="w-4 h-4" /> Save OTP Channel Settings</>
                 )}
               </button>
+            </div>
+          )}
+        </div>
+
+        {/* Online Payment Channels Card */}
+        <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-boxdark">
+          <h3 className="text-lg font-bold text-dark dark:text-white mb-4 flex items-center gap-2">
+            <CreditCard className="w-5 h-5 text-red-600" /> Online Payment Channels
+          </h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+            Turn a channel off to stop new payments through it for customers, outlets and officers. Changes save immediately.
+          </p>
+          {channelsError ? (
+            <button onClick={loadChannels} className="text-sm font-semibold text-red-600 hover:underline">Could not load. Try again</button>
+          ) : !channels ? (
+            <div className="text-sm text-gray-400 py-4 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading...</div>
+          ) : (
+            <div className="space-y-4">
+              {([
+                { key: "smartpay_enabled", label: "SmartPay", hint: "SmartPay QR and consumer number. A QR made earlier may still be paid, and is recorded." },
+                { key: "onebill_enabled", label: "1Bill", hint: "1Bill ID payments from bank and wallet apps" },
+              ] as const).map(({ key, label, hint }) => (
+                <div key={key} className="flex items-center justify-between gap-3 p-4 rounded-xl border border-stroke dark:border-dark-3 bg-gray-50 dark:bg-gray-800/40">
+                  <div>
+                    <p className="font-bold text-gray-800 dark:text-white text-sm">
+                      {label} <span className={channels[key] ? "text-emerald-600" : "text-red-600"}>{channels[key] ? "ON" : "OFF"}</span>
+                    </p>
+                    <p className="text-xs text-gray-400">{hint}</p>
+                  </div>
+                  <label className="relative inline-flex shrink-0 items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label={label}
+                      checked={channels[key]}
+                      disabled={channelSaving !== null}
+                      onChange={(e) => toggleChannel(key, label, e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-200 rounded-full peer peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-disabled:opacity-50 dark:bg-gray-700 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-emerald-600"></div>
+                  </label>
+                </div>
+              ))}
             </div>
           )}
         </div>

@@ -10,6 +10,7 @@ type PaymentIds = {
     smartPayId?: string | null;
     amount?: number;
     qrImage?: string | null;
+    channels?: { smartpay_enabled: boolean; onebill_enabled: boolean };
 };
 
 const CopyRow = ({ label, value }: { label: string; value?: string | null }) => (
@@ -66,19 +67,22 @@ export const OrderPaymentIds = ({ orderId }: { orderId: number }) => {
 
     if (loading) return <p className="mb-4 text-xs text-gray-400">Loading payment IDs...</p>;
     if (!data?.hasLedger) return null;
+    const smartPayOn = data.channels?.smartpay_enabled !== false;
+    const oneBillOn = data.channels?.onebill_enabled !== false;
+    if (!smartPayOn && !oneBillOn) return null;
 
     return (
         <div className="mb-4 grid gap-3 rounded-lg border border-stroke bg-white/60 p-3 dark:border-dark-3 dark:bg-dark-2 sm:grid-cols-[1fr_auto]">
             <div className="space-y-2">
-                <CopyRow label="1Bill ID" value={data.oneBillId} />
-                <CopyRow label="SmartPay Consumer No" value={data.smartPayId} />
+                {oneBillOn && <CopyRow label="1Bill ID" value={data.oneBillId} />}
+                {smartPayOn && <CopyRow label="SmartPay Consumer No" value={data.smartPayId} />}
                 {!!data.amount && data.amount > 0 && (
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                        QR amount (payable now): <span className="font-bold text-dark dark:text-white">Rs. {data.amount.toLocaleString()}</span>
+                        {smartPayOn ? 'QR amount (payable now)' : 'Payable now'}: <span className="font-bold text-dark dark:text-white">Rs. {data.amount.toLocaleString()}</span>
                     </p>
                 )}
             </div>
-            <div className="flex flex-col items-center justify-center">
+            {smartPayOn && <div className="flex flex-col items-center justify-center">
                 {data.qrImage ? (
                     <>
                         <img src={data.qrImage} alt="SmartPay QR" className="h-36 w-36 rounded-lg border border-stroke bg-white object-contain p-1" />
@@ -94,7 +98,7 @@ export const OrderPaymentIds = ({ orderId }: { orderId: number }) => {
                         {data.amount ? 'QR could not be generated.' : 'No amount due — no QR.'}
                     </p>
                 )}
-            </div>
+            </div>}
         </div>
     );
 };
