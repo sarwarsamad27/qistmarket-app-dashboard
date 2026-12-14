@@ -4,6 +4,7 @@ import { useEffect, useState, Fragment } from "react";
 import Cookies from "js-cookie";
 import { toast } from "react-hot-toast";
 import { useLiveRefresh } from "@/lib/liveRefresh";
+import { usePaymentChannels } from "@/hooks/usePaymentChannels";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { CheckCircle, XCircle, Clock, ExternalLink, Image as ImageIcon } from "lucide-react";
 import { formatExactDate } from "@/utils/dateUtils";
@@ -40,6 +41,7 @@ const isExpired = (expiresAt?: string | null) => {
 };
 
 export default function AccountsCashDepositsPage() {
+    const channels = usePaymentChannels();
     const [deposits, setDeposits] = useState<DepositRequest[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedStatus, setSelectedStatus] = useState("pending");
@@ -293,7 +295,7 @@ export default function AccountsCashDepositsPage() {
                                                             <button onClick={() => copyText(deposit.consumer_number!)} className="text-xs text-primary hover:underline">Copy</button>
                                                         </div>
                                                     )}
-                                                    {deposit.payment_method === 'qr_payment' && deposit.qr_image_base64 && deposit.status === 'pending' && (
+                                                    {channels.smartpay_enabled && deposit.payment_method === 'qr_payment' && deposit.qr_image_base64 && deposit.status === 'pending' && (
                                                         <img src={deposit.qr_image_base64} alt="QR" className="h-40 w-40" />
                                                     )}
                                                     {deposit.status === 'pending' && deposit.expires_at && (

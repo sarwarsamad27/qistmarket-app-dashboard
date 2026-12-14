@@ -45,6 +45,7 @@ type GroupedItem = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
+    "Pending Transfer": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400",
     "In Stock": "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400",
     "Used Stock": "bg-primary/10 text-primary border border-primary/20 dark:bg-primary/5 dark:text-primary",
     "Sold": "bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400",
@@ -173,7 +174,7 @@ export default function OutletInventoryPage() {
             // of this product/variant cost the same as the first one seen — units
             // bought in different batches can have different prices, and using a
             // single representative price × qty was under/over-stating stock value.
-            if (item.status === "In Stock" || item.status === "Used Stock") {
+            if (["In Stock", "Used Stock", "Pending Transfer"].includes(item.status)) {
                 grp.inStockQty += item.quantity;
                 grp.stockValue += item.quantity * (item.purchase_price || 0);
             }
@@ -184,8 +185,8 @@ export default function OutletInventoryPage() {
         // ones — same "in-stock first" rule used for the group-level ordering below.
         for (const grp of map.values()) {
             grp.children.sort((a, b) => {
-                const aInStock = (a.status === "In Stock" || a.status === "Used Stock") ? a.quantity : 0;
-                const bInStock = (b.status === "In Stock" || b.status === "Used Stock") ? b.quantity : 0;
+                const aInStock = (["In Stock", "Used Stock", "Pending Transfer"].includes(a.status)) ? a.quantity : 0;
+                const bInStock = (["In Stock", "Used Stock", "Pending Transfer"].includes(b.status)) ? b.quantity : 0;
                 if (bInStock === 0 && aInStock > 0) return -1;
                 if (aInStock === 0 && bInStock > 0) return 1;
                 return bInStock - aInStock;
@@ -422,7 +423,7 @@ export default function OutletInventoryPage() {
 
     // Overall stats
     const totalItems = inventory.reduce((s, i) => s + i.quantity, 0);
-    const totalInStock = inventory.filter(i => i.status === "In Stock" || i.status === "Used Stock").reduce((s, i) => s + i.quantity, 0);
+    const totalInStock = inventory.filter(i => ["In Stock", "Used Stock", "Pending Transfer"].includes(i.status)).reduce((s, i) => s + i.quantity, 0);
     const totalSold = inventory.filter(i => i.status === "Sold").reduce((s, i) => s + i.quantity, 0);
     // Backend-computed across the FULL outlet inventory (not just this page) — matches
     // the Outlet Reports "Inventory Report" valuation so the two screens agree.
@@ -584,7 +585,7 @@ export default function OutletInventoryPage() {
                                                         >
                                                             {isExpanded ? "Hide" : `${grp.children.length} unit${grp.children.length > 1 ? "s" : ""}`}
                                                         </button>
-                                                        {allowStockDelete && (
+                                                        {allowStockDelete && !grp.children.some(unit => unit.status === "Pending Transfer") && (
                                                             <button
                                                                 onClick={(e) => { e.stopPropagation(); deleteGroup(grp); }}
                                                                 title="Delete this product and all its units/IMEIs"
@@ -672,7 +673,7 @@ export default function OutletInventoryPage() {
                                                         {/* In-Stock count (same as qty for child row) */}
                                                         <td className="px-4 py-3 text-center">
                                                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_COLORS[item.status] || "bg-gray-100 text-gray-600"}`}>
-                                                                {item.status === "In Stock" || item.status === "Used Stock" ? item.quantity : 0}
+                                                                {["In Stock", "Used Stock", "Pending Transfer"].includes(item.status) ? item.quantity : 0}
                                                             </span>
                                                         </td>
 
@@ -697,7 +698,7 @@ export default function OutletInventoryPage() {
                                                                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_COLORS[item.status] || "bg-gray-100 text-gray-600"}`}>
                                                                         {item.status === "Used Stock" ? "In Stock" : item.status}
                                                                     </span>
-                                                                    {allowStockDelete && (
+                                                                    {allowStockDelete && item.status !== "Pending Transfer" && (
                                                                         <button
                                                                             onClick={() => deleteItem(item)}
                                                                             title={item.imei_serial ? "Delete this IMEI/unit" : "Delete this batch"}

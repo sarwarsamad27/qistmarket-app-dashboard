@@ -50,6 +50,7 @@ type GroupedItem = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
+    "Pending Transfer": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400",
     "In Stock": "bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400",
     "Used Stock": "bg-primary/10 text-primary border border-primary/20 dark:bg-primary/5 dark:text-primary",
     "Sold": "bg-blue-100 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400",
@@ -174,7 +175,7 @@ export default function OutletInventoryPage() {
             }
             const grp = map.get(key)!;
             grp.totalQty += item.quantity;
-            if (item.status === "In Stock" || item.status === "Used Stock") grp.inStockQty += item.quantity;
+            if (["In Stock", "Used Stock", "Pending Transfer"].includes(item.status)) grp.inStockQty += item.quantity;
             grp.children.push(item);
         }
 
@@ -396,9 +397,9 @@ export default function OutletInventoryPage() {
 
     // Overall stats
     const totalItems = inventory.reduce((s, i) => s + i.quantity, 0);
-    const totalInStock = inventory.filter(i => i.status === "In Stock" || i.status === "Used Stock").reduce((s, i) => s + i.quantity, 0);
+    const totalInStock = inventory.filter(i => ["In Stock", "Used Stock", "Pending Transfer"].includes(i.status)).reduce((s, i) => s + i.quantity, 0);
     const totalSold = inventory.filter(i => i.status === "Sold").reduce((s, i) => s + i.quantity, 0);
-    const totalStockValue = stockValue(inventory);
+    const totalStockValue = stockValue(inventory, true);
     const pendingValuations = inventory.filter(item => item.return_origin?.cost_pending && ["In Stock", "Used Stock"].includes(item.status)).length;
 
     return (
@@ -558,7 +559,7 @@ export default function OutletInventoryPage() {
                                                     <span className="font-medium text-gray-700 dark:text-gray-200">{grp.children.some(item => item.return_origin?.cost_pending) ? "Valuation pending" : new Set(grp.children.map(item => item.purchase_price)).size > 1 ? "Varies by unit" : `PKR ${grp.purchase_price.toLocaleString()}`}</span>
                                                 </td>
                                                 <td className="px-4 py-4" onClick={() => toggleExpand(grp.key)}>
-                                                    <span className="font-bold text-amber-600 dark:text-amber-400">PKR {stockValue(grp.children).toLocaleString()}</span>
+                                                    <span className="font-bold text-amber-600 dark:text-amber-400">PKR {stockValue(grp.children, true).toLocaleString()}</span>
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
                                                     <div className="flex items-center justify-center gap-3">
@@ -633,7 +634,7 @@ export default function OutletInventoryPage() {
                                                             )}
                                                         </td>
 
-                                                        <td className="px-4 py-3 text-xs">{item.return_origin?.cost_pending ? "Valuation pending" : `PKR ${stockValue([item]).toLocaleString()}`}</td>
+                                                        <td className="px-4 py-3 text-xs">{item.return_origin?.cost_pending ? "Valuation pending" : `PKR ${stockValue([item], true).toLocaleString()}`}</td>
 
                                                         {/* Actions */}
                                                         <td className="px-4 py-3 text-center">
@@ -649,8 +650,10 @@ export default function OutletInventoryPage() {
                                                                 {isEditing ? <div className="flex gap-2">
                                                                     <button onClick={() => saveEdit(item.id)} className="text-xs text-primary">Save price</button>
                                                                     <button onClick={() => setEditingId(null)} className="text-xs text-gray-500">Cancel</button>
-                                                                </div> : <button onClick={() => startEdit(item)} className="text-xs text-primary">Edit base price</button>}
+                                                                </div> : <button disabled={item.status === "Pending Transfer"} onClick={() => startEdit(item)} className="text-xs text-primary">Edit base price</button>}
                                                                 <button
+                                                                    disabled={item.status === "Pending Transfer"}
+                                                                    title={item.status === "Pending Transfer" ? "Cancel or accept the pending transfer first" : undefined}
                                                                     onClick={(e) => { e.stopPropagation(); reverseUsedStatus(item); }}
                                                                     className="mt-1 px-2 py-1 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20 hover:bg-success/20 transition-colors"
                                                                 >
