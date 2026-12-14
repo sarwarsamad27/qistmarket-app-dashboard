@@ -40,6 +40,19 @@ interface Detail {
   schedule: ScheduleRow[];
 }
 
+const ACCOUNT_CATEGORY_CARDS = [
+  ["all", "All Accounts", "All running accounts; completed accounts hidden"],
+  ["regular", "Regular Accounts", "Only 1 installment due; 2nd due moves to overdue"],
+  ["fresh", "Fresh Accounts", "Due today or upcoming; no overdue installment"],
+  ["overdue", "Overdue Accounts", "2nd installment due; before 90 days"],
+  ["blacklist", "Blacklist Accounts", "3 installments / 90 days unpaid; some payment in last 90 days"],
+  ["defaulter", "Defaulter Accounts", "3 installments / 90 days unpaid; no payment for 90 days"],
+  ["ptp", "PTP Accounts", "Accounts with a promise to pay"],
+] as const;
+
+type AccountCategoryKey = (typeof ACCOUNT_CATEGORY_CARDS)[number][0];
+type AccountCategorySummary = Partial<Record<AccountCategoryKey, { customers: number }>>;
+
 const STATUS_STYLE: Record<string, string> = {
   paid: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10",
   partial: "bg-amber-50 text-amber-700 dark:bg-amber-500/10",
@@ -59,6 +72,7 @@ export default function MonthlyInstallmentsPage() {
   const [search, setSearch] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
   const [saving, setSaving] = useState(false);
+  const [accountCategorySummary, setAccountCategorySummary] = useState<AccountCategorySummary | null>(null);
 
   const fetchTrend = () => {
     setLoading(true);
@@ -78,6 +92,36 @@ export default function MonthlyInstallmentsPage() {
 
   useEffect(() => { fetchTrend(); }, [outletId]);
   useEffect(() => { fetchDetail(); }, [month, outletId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const currentDate = pktDate(new Date());
+    const [year, currentMonth] = currentDate.split("-");
+    const params = new URLSearchParams({
+      page: "1",
+      limit: "1",
+      category: "all",
+      view_rules: "current",
+      month: String(Number(currentMonth)),
+      year,
+    });
+    if (outletId !== "all") params.set("outlet_id", outletId);
+
+    setAccountCategorySummary(null);
+    fetch(`${BACKEND_URL}/api/outlet/installments/due-list?${params}`, {
+      headers: authHeaders(),
+      signal: controller.signal,
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success) setAccountCategorySummary(json.data.categories_summary || {});
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") console.error("Failed to load account category counts:", err);
+      });
+
+    return () => controller.abort();
+  }, [outletId]);
 
   // remove = true clears the target (a month doesn't have to have one).
   const saveTarget = async (remove: boolean) => {
@@ -185,6 +229,21 @@ export default function MonthlyInstallmentsPage() {
               </button>
             ))}
           </div>
+
+          <section className="mb-6" aria-label="Account categories">
+            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-gray-400">Current account categories</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+              {ACCOUNT_CATEGORY_CARDS.map(([id, label, description]) => (
+                <div key={id} className="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-white/10 dark:bg-boxdark">
+                  <p className="text-xs font-semibold text-dark dark:text-white">{label}</p>
+                  <p className="my-2 text-2xl font-black tabular-nums text-[#ff3d3d]">
+                    {accountCategorySummary ? accountCategorySummary[id]?.customers ?? 0 : "—"}
+                  </p>
+                  <p className="text-[10px] leading-relaxed text-gray-500">{description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         </>
       )}
 
