@@ -145,7 +145,6 @@ export default function VendorPaymentsPage() {
 
         if (form.type === "out") {
             if (!form.purchase_id) return setError("Please select an invoice.");
-            if (form.payment_method !== "Cash" && !form.reference.trim()) return setError("Enter the transaction / cheque reference for an online payment.");
         } else {
             if (!form.vendor_id) return setError("Please select a vendor.");
         }
@@ -163,7 +162,7 @@ export default function VendorPaymentsPage() {
                 ? {
                     purchase_id: parseInt(form.purchase_id),
                     amount: parseFloat(form.amount),
-                    payment_method: form.payment_method,
+                    payment_method: "Cash",
                     reference: form.reference,
                     notes: form.notes
                 }
@@ -513,34 +512,18 @@ export default function VendorPaymentsPage() {
                                     {form.type === "out" && (
                                         <div className="col-span-1">
                                             <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Method</label>
-                                            <select
-                                                value={form.payment_method}
-                                                onChange={e => setForm({ ...form, payment_method: e.target.value })}
-                                                className="w-full px-5 py-3 rounded-2xl bg-gray-50 dark:bg-meta-4 border border-stroke dark:border-strokedark outline-none focus:border-primary text-sm font-bold transition-all appearance-none"
-                                            >
-                                                <option value="Cash">Cash (from outlet cash in hand)</option>
-                                                <optgroup label="Online">
-                                                    {["Bank Transfer", "JazzCash", "Easypaisa", "Cheque"].map(m => <option key={m} value={m}>{m}</option>)}
-                                                </optgroup>
-                                            </select>
+                                            {/* Outlets pay vendors in cash only; online vendor payments are made from the Accounts portal. */}
+                                            <div className="w-full px-5 py-3 rounded-2xl bg-gray-50 dark:bg-meta-4 border border-stroke dark:border-strokedark text-sm font-bold text-gray-600 dark:text-gray-300">
+                                                Cash (from outlet cash in hand)
+                                            </div>
                                         </div>
                                     )}
                                 </div>
                                 {form.type === "out" && (
                                     <div>
-                                        <p className={`mb-2 rounded-xl px-3 py-2 text-[11px] font-bold ${form.payment_method === "Cash" ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10" : "bg-blue-50 text-blue-700 dark:bg-blue-500/10"}`}>
-                                            {form.payment_method === "Cash"
-                                                ? "Paid from this outlet's cash in hand: it will be deducted from today's cash register."
-                                                : "Online payment: it does not touch the outlet's cash in hand. Enter the transaction / cheque reference."}
+                                        <p className="mb-2 rounded-xl px-3 py-2 text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-500/10">
+                                            Paid from this outlet&apos;s cash in hand: it will be deducted from today&apos;s cash register. Online vendor payments are made from the Accounts portal.
                                         </p>
-                                        {form.payment_method !== "Cash" && (
-                                            <input
-                                                value={form.reference}
-                                                onChange={e => setForm({ ...form, reference: e.target.value })}
-                                                placeholder={form.payment_method === "Cheque" ? "Cheque number *" : "Transaction ID / reference *"}
-                                                className="w-full px-5 py-3 rounded-2xl bg-gray-50 dark:bg-meta-4 border border-stroke dark:border-strokedark outline-none focus:border-primary text-sm font-bold transition-all"
-                                            />
-                                        )}
                                     </div>
                                 )}
 

@@ -231,16 +231,16 @@ export default function MonthlyInstallmentsPage() {
           </div>
 
           <section className="mb-6" aria-label="Account categories">
-            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-gray-400">Current account categories</h2>
+            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-gray-400">Current account categories <span className="font-normal normal-case tracking-normal">(click a category to see its accounts)</span></h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
               {ACCOUNT_CATEGORY_CARDS.map(([id, label, description]) => (
-                <div key={id} className="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm dark:border-white/10 dark:bg-boxdark">
+                <Link key={id} href={`/accounts/installment-view?category=${id}${outletId !== "all" ? `&outlet=${outletId}` : ""}`} title={`Open ${label}`} className="block rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm transition hover:border-[#ff3d3d] hover:ring-2 hover:ring-[#ff3d3d]/20 dark:border-white/10 dark:bg-boxdark">
                   <p className="text-xs font-semibold text-dark dark:text-white">{label}</p>
                   <p className="my-2 text-2xl font-black tabular-nums text-[#ff3d3d]">
                     {accountCategorySummary ? accountCategorySummary[id]?.customers ?? 0 : "—"}
                   </p>
                   <p className="text-[10px] leading-relaxed text-gray-500">{description}</p>
-                </div>
+                </Link>
               ))}
             </div>
           </section>

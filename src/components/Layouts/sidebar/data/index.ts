@@ -824,6 +824,7 @@ export const NAV_DATA = [
           { title: "Installment Receiving", url: "/accounts/installment-receiving" },
           { title: "Installment Aging", url: "/accounts/aging" },
           { title: "Monthly Installments", url: "/accounts/monthly-installments" },
+          { title: "Installments View", url: "/accounts/installment-view" },
         ],
       },
       {

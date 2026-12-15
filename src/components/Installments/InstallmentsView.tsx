@@ -100,7 +100,8 @@ function SummaryValue({ loading, ready, value, currency = false }: { loading: bo
 
 function InstallmentsViewContent({ adminMode = false }: InstallmentsViewProps) {
   const searchParams = useSearchParams();
-  const [outletId, setOutletId] = useState("all");
+  // ?outlet=<id> preselects an outlet (e.g. when opened from Accounts → Monthly Installments).
+  const [outletId, setOutletId] = useState(() => searchParams.get("outlet") || "all");
   const [methodFilter, setMethodFilter] = useState("");
   const initialSearch = searchParams.get("search") || "";
   const initialCategory = (searchParams.get("category") as any) || "all";
