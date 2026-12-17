@@ -381,12 +381,14 @@ const CreateOrders: React.FC = () => {
     if (errors.product) setErrors(prev => ({ ...prev, product: '' }));
   };
 
-  const generateLedger = (monthly: number, months: number) => {
+  // Preview only. A zero-advance deal starts its installments this month.
+  const generateLedger = (monthly: number, months: number, advance?: number) => {
     const schedule = [];
     const today = new Date();
+    const offset = Number(advance) > 0 ? 1 : 0;
     for (let i = 1; i <= months; i++) {
       const dueDate = new Date(today);
-      dueDate.setMonth(today.getMonth() + i);
+      dueDate.setMonth(today.getMonth() + i - 1 + offset);
       schedule.push({
         month: i,
         date: dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -414,7 +416,7 @@ const CreateOrders: React.FC = () => {
           monthly_amount: newMonthly.toString(),
         }));
         
-        setLedger(generateLedger(newMonthly, selectedPlan.months));
+        setLedger(generateLedger(newMonthly, selectedPlan.months, newAdvance));
       } else if (newAdvance >= selectedPlan.totalPrice) {
         // If it exceeds total, we zero out the monthly but form validation will block it
         setFormData(prev => ({
@@ -483,7 +485,7 @@ const CreateOrders: React.FC = () => {
   const handlePlanSelect = (plan: any) => {
     setSelectedPlan(plan);
     setAdvanceOverride(plan.advance);
-    setLedger(generateLedger(plan.monthlyAmount, plan.months));
+    setLedger(generateLedger(plan.monthlyAmount, plan.months, Number(plan.advance)));
     setFormData(prev => ({
       ...prev,
       total_amount: plan.totalPrice.toString(),

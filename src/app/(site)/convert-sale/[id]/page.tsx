@@ -189,12 +189,14 @@ const ConvertSalePage = ({ params }: { params: Promise<{ id: string }> }) => {
   const calculateInstallments = (category: string, price: number) =>
     calculateInstallmentPlans(installmentFormula, category, price);
 
-  const generateLedger = (monthly: number, months: number) => {
+  // Preview only. A zero-advance deal starts its installments this month.
+  const generateLedger = (monthly: number, months: number, advance?: number) => {
     const schedule = [];
     const today = new Date();
+    const offset = Number(advance) > 0 ? 1 : 0;
     for (let i = 1; i <= months; i++) {
       const dueDate = new Date(today);
-      dueDate.setMonth(today.getMonth() + i);
+      dueDate.setMonth(today.getMonth() + i - 1 + offset);
       schedule.push({ month: i, date: dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), amount: monthly });
     }
     return schedule;
@@ -226,7 +228,7 @@ const ConvertSalePage = ({ params }: { params: Promise<{ id: string }> }) => {
   const handlePlanSelect = (plan: any) => {
     setSelectedPlan(plan);
     setAdvanceOverride(plan.advanceAmount);
-    setLedger(generateLedger(plan.monthlyAmount, plan.months));
+    setLedger(generateLedger(plan.monthlyAmount, plan.months, Number(plan.advanceAmount)));
     setOrderData((prev: any) => ({ 
       ...prev, 
       total_amount: plan.totalPrice.toString(), 
@@ -264,7 +266,7 @@ const ConvertSalePage = ({ params }: { params: Promise<{ id: string }> }) => {
             monthly_amount: newMonthly.toString(),
             total_amount: finalTotal.toString()
         }));
-        setLedger(generateLedger(newMonthly, months));
+        setLedger(generateLedger(newMonthly, months, adv));
     }
   };
 

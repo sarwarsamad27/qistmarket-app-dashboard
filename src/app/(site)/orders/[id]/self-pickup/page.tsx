@@ -1087,7 +1087,7 @@ export default function SelfPickupPage() {
 
                       <InstallmentLedgerEditor
                         totalPrice={planWithAdvance(selectedPlan, Number(advanceOverride) || 0).totalPrice}
-                        advance={Number(advanceOverride) || selectedPlan.advance}
+                        advance={advanceOverride === '' ? Number(selectedPlan.advance) || 0 : Number(advanceOverride)}
                         months={selectedPlan.months}
                         monthlyAmount={planWithAdvance(selectedPlan, Number(advanceOverride) || 0).monthlyAmount}
                         onLedgerChange={(newLedger) => setLedger(newLedger)}

@@ -27,15 +27,18 @@ export const InstallmentLedgerEditor = ({
     const [ledger, setLedger] = useState<LedgerRow[]>([]);
     const today = todayDate();
 
-    // Initial ledger generation
+    // Initial ledger generation. A zero-advance deal starts its installments this
+    // month (month 1 due today); otherwise month 1 is due a month from today.
+    const zeroAdvance = !(Number(advance) > 0);
     useEffect(() => {
+        const offset = zeroAdvance ? 0 : 1;
         const initialLedger = Array.from({ length: months }, (_, i) => ({
             month: i + 1,
-            date: formatStandardDate(addDueMonths(today, i + 1), 'YYYY-MM-DD'),
+            date: formatStandardDate(zeroAdvance && i === 0 ? today : addDueMonths(today, i + offset), 'YYYY-MM-DD'),
             amount: monthlyAmount,
         }));
         setLedger(initialLedger);
-    }, [months, monthlyAmount]);
+    }, [months, monthlyAmount, zeroAdvance]);
 
     // Notify parent of changes
     useEffect(() => {
