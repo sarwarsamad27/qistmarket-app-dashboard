@@ -344,7 +344,7 @@ export default function AdminOutletsPage() {
       <PageHeader
         icon={Store}
         title="Outlets Management"
-        subtitle="Every outlet and warehouse, with live performance at a glance."
+        subtitle="Every outlet and Head Office, with live performance at a glance."
         actions={
           <button
             onClick={openCreate}
@@ -366,7 +366,7 @@ export default function AdminOutletsPage() {
         />
         <StatCard
           icon={Warehouse}
-          label="Warehouses"
+          label="Head Office"
           value={totals.warehouses}
           accent="text-purple-600"
           bg="bg-purple-50 dark:bg-purple-500/10"
@@ -529,7 +529,7 @@ export default function AdminOutletsPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3.5 capitalize text-gray-600 dark:text-gray-300">
-                      {o.type}
+                      {o.type === "warehouse" ? "Head Office" : o.type}
                     </td>
                     <td className="px-4 py-3.5">
                       <span

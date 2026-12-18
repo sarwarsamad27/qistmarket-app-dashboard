@@ -98,7 +98,7 @@ export default function HrAlertsPage() {
   const selectOutlet = (name = "outlet_id") => (
     <select name={name} required className={inputClass} defaultValue="">
       <option value="" disabled>Select outlet</option>
-      {data?.outlets.map((outlet) => <option key={outlet.id} value={outlet.id}>{outlet.name} ({outlet.code}){outlet.type === "warehouse" ? " · Office / Warehouse" : ""}</option>)}
+      {data?.outlets.map((outlet) => <option key={outlet.id} value={outlet.id}>{outlet.name}{outlet.type === "warehouse" ? "" : ` (${outlet.code})`}</option>)}
     </select>
   );
   const selectEmployee = (name = "employee_id", required = true, activeOnly = true) => (

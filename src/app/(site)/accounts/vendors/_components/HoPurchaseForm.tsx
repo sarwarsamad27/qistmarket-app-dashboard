@@ -52,7 +52,7 @@ export default function HoPurchaseForm({ vendors, onClose, onSaved }: { vendors:
       });
       if (!res.ok) throw new Error(await apiErrorMessage(res, "Could not save purchase."));
       const j = await res.json();
-      toast.success(`Purchase ${j.purchase.invoice_number} saved — stock added to the Head Office warehouse.`);
+      toast.success(`Purchase ${j.purchase.invoice_number} saved — stock added to Head Office.`);
       onSaved();
       onClose();
     } catch (err: any) {
@@ -69,7 +69,7 @@ export default function HoPurchaseForm({ vendors, onClose, onSaved }: { vendors:
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/10">
           <div>
             <h3 className="text-base font-bold text-dark dark:text-white">New Head Office Purchase</h3>
-            <p className="text-xs text-gray-500">Stock is received into the Head Office warehouse; transfer it to outlets from the Warehouse tab.</p>
+            <p className="text-xs text-gray-500">Stock is received at Head Office; transfer it to outlets from the Head Office Stock tab.</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10"><X className="size-4" /></button>
         </div>

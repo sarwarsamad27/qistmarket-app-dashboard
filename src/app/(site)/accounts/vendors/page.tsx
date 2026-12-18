@@ -48,7 +48,7 @@ const TABS = [
   { key: "alerts" as const, label: "Due Alerts", icon: AlertTriangle },
   { key: "scheduled" as const, label: "Scheduled Payments", icon: CalendarClock },
   { key: "manage" as const, label: "Vendors & Ledgers", icon: Store },
-  { key: "warehouse" as const, label: "HO Warehouse", icon: Warehouse },
+  { key: "warehouse" as const, label: "Head Office Stock", icon: Warehouse },
   { key: "analytics" as const, label: "Analytics", icon: BarChart3 },
 ];
 

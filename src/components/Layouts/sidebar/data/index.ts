@@ -251,7 +251,7 @@ export const NAV_DATA = [
         items: [],
       },
       {
-        title: "Inventory & Warehouse",
+        title: "Inventory & Head Office Stock",
         icon: Icons.PackageIcon,
         url: "/admin/inventory",
         items: [],

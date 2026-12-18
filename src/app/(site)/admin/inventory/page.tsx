@@ -29,7 +29,7 @@ interface PricingItem { product_name: string; min: number; max: number; spread: 
 interface BarcodeItem { id: number; barcode: string; product_name: string; status: string; outlet_name: string }
 
 const TABS = [
-  { key: "warehouse" as const, label: "Warehouse Stock", icon: Warehouse },
+  { key: "warehouse" as const, label: "Head Office Stock", icon: Warehouse },
   { key: "transfers" as const, label: "Stock Transfers", icon: ArrowLeftRight },
   { key: "returns" as const, label: "Returns", icon: Undo2 },
   { key: "imei" as const, label: "IMEI / Barcode", icon: Search },
@@ -78,7 +78,7 @@ export default function AdminInventoryPage() {
     fetch(`${BACKEND_URL}/api/accounts/stock/warehouse`, { headers: authHeaders() })
       .then(async (r) => {
         const json = await r.json();
-        if (!r.ok || !json.success) throw new Error(json.message || "Failed to load warehouse stock.");
+        if (!r.ok || !json.success) throw new Error(json.message || "Failed to load Head Office stock.");
         return json;
       })
       .then((json) => {
@@ -87,7 +87,7 @@ export default function AdminInventoryPage() {
       })
       .catch((err) => {
         console.error("Failed to load warehouse summary:", err);
-        setWarehouseError(err instanceof Error ? err.message : "Failed to load warehouse stock.");
+        setWarehouseError(err instanceof Error ? err.message : "Failed to load Head Office stock.");
       })
       .finally(() => setWarehouseLoading(false));
   }, []);
@@ -188,11 +188,11 @@ export default function AdminInventoryPage() {
 
   return (
     <>
-      <Breadcrumb pageName="Inventory & Warehouse" />
-      <PageHeader icon={Warehouse} title="Inventory & Warehouse" subtitle="Central warehouse stock, transfers, returns, and IMEI lookup." />
+      <Breadcrumb pageName="Inventory & Head Office Stock" />
+      <PageHeader icon={Warehouse} title="Inventory & Head Office Stock" subtitle="Head Office stock, transfers, returns, and IMEI lookup." />
 
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <StatCard icon={Warehouse} label="Warehouses" value={warehouseCount} accent="text-purple-600" bg="bg-purple-50 dark:bg-purple-500/10" bar="bg-purple-500" />
+        <StatCard icon={Warehouse} label="Head Office" value={warehouseCount} accent="text-purple-600" bg="bg-purple-50 dark:bg-purple-500/10" bar="bg-purple-500" />
         <StatCard icon={Package} label="Products" value={totals.products} accent="text-blue-600" bg="bg-blue-50 dark:bg-blue-500/10" bar="bg-blue-500" />
         <StatCard icon={PackageCheck} label="In Stock" value={totals.inStock.toLocaleString()} accent="text-emerald-600" bg="bg-emerald-50 dark:bg-emerald-500/10" bar="bg-emerald-500" />
         <StatCard icon={PackageX} label="Stock Valuation" value={PKR(totals.valuation)} accent="text-orange-600" bg="bg-orange-50 dark:bg-orange-500/10" bar="bg-orange-500" />
@@ -209,16 +209,16 @@ export default function AdminInventoryPage() {
       {tab === "warehouse" && (
         warehouseLoading ? <TableSkeleton /> : warehouseError ? (
           <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            Could not load warehouse stock: {warehouseError}
+            Could not load Head Office stock: {warehouseError}
           </div>
         ) : warehouseSummary.length === 0 ? (
           <div className="rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-white/10 dark:bg-boxdark">
             <EmptyState
               icon={Warehouse}
-              title={warehouseCount === 0 ? "No warehouse-tagged outlets yet" : "No stock recorded in warehouse"}
+              title={warehouseCount === 0 ? "Head Office is not set up yet" : "No stock recorded at Head Office"}
               description={warehouseCount === 0
-                ? "Tag an outlet's type as 'warehouse' to see central stock here."
-                : "A warehouse is set up, but no inventory items are recorded under it. Check whether stock was received into this warehouse or assigned to an outlet."}
+                ? "Record a Head Office purchase from Accounts → Vendors to set it up."
+                : "No inventory is recorded at Head Office. Check whether stock was received at Head Office or assigned to an outlet."}
             />
           </div>
         ) : (

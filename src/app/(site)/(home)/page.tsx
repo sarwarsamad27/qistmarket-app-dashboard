@@ -169,7 +169,7 @@ const initialExtras: DashboardExtras = {
 
 const QUICK_LINKS = [
   { title: 'Outlets Management', href: '/admin/outlets', icon: Store },
-  { title: 'Inventory & Warehouse', href: '/admin/inventory', icon: Warehouse },
+  { title: 'Inventory & Head Office Stock', href: '/admin/inventory', icon: Warehouse },
   { title: 'Rankings & Leaderboards', href: '/admin/rankings', icon: Trophy },
   { title: 'Alerts Center', href: '/admin/alerts', icon: AlertTriangle },
   { title: 'Activity Logs', href: '/admin/activity-logs', icon: Activity },
@@ -701,9 +701,9 @@ export default function Home() {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <DashboardCard title="Inventory In Stock" value={operations.inventory?.inStock ?? null} loading={loading} subtitle={`${operations.inventory?.warehouseCount ?? 0} central warehouse(s)`} tone="info" />
+        <DashboardCard title="Inventory In Stock" value={operations.inventory?.inStock ?? null} loading={loading} subtitle="Units at Head Office" tone="info" />
         <DashboardCard title="Low Stock Items" value={operations.inventory?.lowStockCount ?? null} loading={loading} subtitle="Items below configured thresholds" tone="danger" />
-        <DashboardCard title="Inventory Valuation" value={operations.inventory?.valuation ?? null} loading={loading} subtitle="Central warehouse purchase value" tone="success" isCurrency />
+        <DashboardCard title="Inventory Valuation" value={operations.inventory?.valuation ?? null} loading={loading} subtitle="Head Office purchase value" tone="success" isCurrency />
       </div>
 
       {operations.expenses && (

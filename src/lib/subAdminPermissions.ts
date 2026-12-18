@@ -113,7 +113,7 @@ export const SUB_ADMIN_PAGE_CATALOG: SubAdminGroup[] = [
       { url: "/admin/paytrigger", title: "Paytrigger Activation" },
       { url: "/admin/recycle-bin", title: "Recycle Bin" },
       { url: "/admin/outlets", title: "Outlets Management" },
-      { url: "/admin/inventory", title: "Inventory & Warehouse" },
+      { url: "/admin/inventory", title: "Inventory & Head Office Stock" },
       { url: "/admin/alerts", title: "Alerts Center" },
     ],
   },

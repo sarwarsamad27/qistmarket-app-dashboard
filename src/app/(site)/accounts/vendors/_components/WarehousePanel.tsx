@@ -82,7 +82,7 @@ export default function WarehousePanel({ refreshKey }: { refreshKey: number }) {
   };
 
   const cancel = async (group: { items: Transfer[] }) => {
-    if (!confirm("Cancel this pending transfer? The items go back to warehouse stock.")) return;
+    if (!confirm("Cancel this pending transfer? The items go back to Head Office stock.")) return;
     const res = await fetch(`${BACKEND_URL}/api/accounts/warehouse/transfer/cancel`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ transfer_ids: group.items.map((t) => t.id), reason: "Cancelled by Accounts" }) });
     if (res.ok) { toast.success("Transfer cancelled."); load(); } else toast.error(await apiErrorMessage(res, "Cancel failed."));
   };
@@ -139,7 +139,7 @@ export default function WarehousePanel({ refreshKey }: { refreshKey: number }) {
           </select>
           <button onClick={send} disabled={busy || !Object.keys(selected).length || !toOutlet} className="flex items-center gap-1.5 rounded-xl bg-[#ff3d3d] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"><Send className="size-4" /> Transfer {Object.keys(selected).length || ""} item(s)</button>
           <div className="ml-auto">
-            <ExportMenu title="Head Office Warehouse Stock" columns={[
+            <ExportMenu title="Head Office Stock" columns={[
               { header: "Product", value: (s: StockItem) => s.product_name },
               { header: "Category", value: (s) => s.category || "" },
               { header: "Variant", value: (s) => s.color_variant || "" },
@@ -174,7 +174,7 @@ export default function WarehousePanel({ refreshKey }: { refreshKey: number }) {
               </tbody>
             </table>
           </div>
-        ) : <EmptyState icon={Warehouse} title="No stock in the Head Office warehouse" description="Record a Head Office purchase to add stock here." />}
+        ) : <EmptyState icon={Warehouse} title="No stock at Head Office" description="Record a Head Office purchase to add stock here." />}
       </div>
 
       {data.transfers.length > 0 && (

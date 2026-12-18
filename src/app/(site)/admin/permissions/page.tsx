@@ -19,7 +19,7 @@ const CURATED_KEYS = [
   { key: "reschedule_installments", label: "Reschedule Installments", description: "Allows moving an installment's due date from the Installment Aging page." },
   { key: "manage_outlets", label: "Manage Outlets", description: "Allows creating and editing outlets from Outlets Management." },
   { key: "approve_discounts", label: "Approve Discounts", description: "Allows approving or rejecting discount requests." },
-  { key: "manage_inventory", label: "Manage Inventory", description: "Allows marking inventory items as damaged from Inventory & Warehouse." },
+  { key: "manage_inventory", label: "Manage Inventory", description: "Allows marking inventory items as damaged from Inventory & Head Office Stock." },
 ];
 
 interface UserRow {

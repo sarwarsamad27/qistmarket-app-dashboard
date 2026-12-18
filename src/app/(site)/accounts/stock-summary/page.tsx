@@ -25,7 +25,7 @@ interface VendorReturn { id: string; return_number: string; return_date: string;
 interface TimelineEvent { date: string; type: string; imei: string; title: string; detail: string }
 
 const TABS = [
-  { key: "stock" as const, label: "Outlet & Warehouse Stock", icon: Package },
+  { key: "stock" as const, label: "Outlet & Head Office Stock", icon: Package },
   { key: "transfers" as const, label: "Stock Transfers", icon: ArrowLeftRight },
   { key: "returns" as const, label: "Return Items", icon: Undo2 },
   { key: "imei" as const, label: "IMEI / Barcode Tracking", icon: Smartphone },
@@ -132,7 +132,7 @@ export default function AccountsStockSummaryPage() {
   return (
     <>
       <Breadcrumb pageName="Stock Summary" />
-      <PageHeader icon={Package} title="Stock Inventory" subtitle="Every unit at every outlet and the Head Office warehouse, transfers, returns and full IMEI history." />
+      <PageHeader icon={Package} title="Stock Inventory" subtitle="Every unit at every outlet and Head Office, transfers, returns and full IMEI history." />
 
       <div className="mb-6 flex w-fit flex-wrap gap-1 rounded-xl bg-gray-100 p-1 dark:bg-dark-3">
         {TABS.map((t) => (
@@ -159,7 +159,7 @@ export default function AccountsStockSummaryPage() {
                 <tbody>
                   {stock.summary.map((o, idx) => (
                     <tr key={o.outlet_id} onClick={() => setStockFilter({ ...stockFilter, outletId: String(o.outlet_id) })} className={`cursor-pointer border-t border-slate-50 hover:bg-slate-50/70 dark:border-white/5 dark:hover:bg-white/5 ${stockFilter.outletId === String(o.outlet_id) ? "bg-rose-50/60 dark:bg-rose-500/5" : ""}`}><td className="px-4 py-2.5 font-medium text-gray-500 tabular-nums">{idx + 1}</td>
-                      <td className="px-4 py-2.5 font-medium text-dark dark:text-white">{o.outlet_name}{o.is_warehouse && <span className="ml-1.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">warehouse</span>}</td>
+                      <td className="px-4 py-2.5 font-medium text-dark dark:text-white">{o.outlet_name}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{o.products}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{o.units}</td>
                       <td className={`px-4 py-2.5 text-right tabular-nums ${o.aged_60 ? "font-semibold text-rose-600" : ""}`}>{o.aged_60}</td>
@@ -173,8 +173,8 @@ export default function AccountsStockSummaryPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <select value={stockFilter.outletId} onChange={(e) => setStockFilter({ ...stockFilter, outletId: e.target.value })} className={sel}>
-              <option value="all">All outlets + warehouse</option>
-              {stock?.outlets.map((o) => <option key={o.id} value={o.id}>{o.name}{o.type === "warehouse" ? " (warehouse)" : ""}</option>)}
+              <option value="all">All outlets + Head Office</option>
+              {stock?.outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             </select>
             <select value={stockFilter.status} onChange={(e) => setStockFilter({ ...stockFilter, status: e.target.value })} className={sel}>
               <option value="In Stock">In stock</option><option value="Pending Transfer">Pending transfer</option><option value="Sold">Sold</option><option value="Damaged">Damaged</option><option value="all">Any status</option>
