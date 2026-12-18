@@ -6,8 +6,9 @@ import Cookies from "js-cookie";
 import {
     Edit, Trash2, Search, CheckSquare, Square, Package,
     AlertCircle, RefreshCw, ChevronDown, ChevronRight, Save, X, Plus,
-    ScanSearch, MapPin, ArrowRightLeft, RotateCcw, ShoppingBag, Building2
+    ScanSearch, MapPin, ArrowRightLeft, RotateCcw, ShoppingBag, Building2, History
 } from "lucide-react";
+import { formatExactDate } from "@/utils/dateUtils";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { askDeleteReason } from "@/components/common/DeletedBadge";
 
@@ -85,10 +86,15 @@ export default function OutletInventoryPage() {
     const [imeiQuery, setImeiQuery] = useState("");
     const [imeiSearching, setImeiSearching] = useState(false);
     const [imeiResult, setImeiResult] = useState<{
-        inventory: { id: number; imei_serial: string; product_name: string; category: string; color_variant?: string; status: string; purchase_price: number; created_at: string; outlet: { name: string; code: string; address?: string } | null }[];
+        inventory: { id: number; imei_serial: string; product_name: string; category: string; color_variant?: string; status: string; is_used?: boolean; purchase_price: number; sale_price?: number | null; installment_price?: number | null; created_at: string; updated_at?: string; added_by?: string | null; outlet: { name: string; code: string; address?: string } | null }[];
+        purchaseHistory?: { id: number; product_name: string; imei_serial: string; unit_price: number; invoice_number: string; vendor_name: string; vendor_phone: string | null; vendor_address: string | null; purchase_date: string; payment_status: string; outlet: { name: string; code: string } | null }[];
+        vendorReturns?: { id: number; product_name: string; unit_price: number; reason: string | null; return_number: string; vendor_name: string; return_date: string; outlet: { name: string; code: string } | null }[];
+        cashSales?: { id: number; product_name: string; imei_serial: string; customer_name: string; customer_phone: string | null; customer_cnic: string | null; quoted_price: number; final_price: number; status: string; cancelled_at: string | null; cancelled_reason: string | null; sold_by: string | null; outlet: { name: string; code: string } | null; created_at: string }[];
         transferHistory: { id: number; imei_serial: string; product_name: string; status: string; from_outlet: { name: string; code: string } | null; to_outlet: { name: string; code: string } | null; created_at: string; completed_at?: string }[];
         returnHistory: { id: number; imei_returned: string; status: string; outlet: { name: string; code: string } | null; created_at: string }[];
         deliveryRecord: { product_imei: string; order_ref: string; order_status: string; customer_name: string; customer_phone: string; outlet: { name: string; code: string } | null; order_date: string } | null;
+        installmentSales?: { order_id: number; order_ref: string; order_status: string; customer_name: string; customer_phone: string; outlet: { name: string; code: string } | null; order_date: string; delivery_date: string | null; delivery_status: string | null; delivery_agent: string | null; total_amount: number; advance_amount: number; monthly_amount: number; months: number }[];
+        timeline?: { date: string | null; type: string; title: string; detail: string }[];
     } | null>(null);
     const [imeiError, setImeiError] = useState<string | null>(null);
 
@@ -105,7 +111,8 @@ export default function OutletInventoryPage() {
             const data = await res.json();
             if (data.success) {
                 setImeiResult(data.data);
-                const total = (data.data.inventory?.length || 0) + (data.data.transferHistory?.length || 0) + (data.data.returnHistory?.length || 0) + (data.data.deliveryRecord ? 1 : 0);
+                const total = (data.data.inventory?.length || 0) + (data.data.transferHistory?.length || 0) + (data.data.returnHistory?.length || 0) + (data.data.deliveryRecord ? 1 : 0)
+                    + (data.data.purchaseHistory?.length || 0) + (data.data.vendorReturns?.length || 0) + (data.data.cashSales?.length || 0);
                 if (total === 0) setImeiError("کوئی record نہیں ملا — یہ IMEI/Serial system میں موجود نہیں ہے");
             } else {
                 setImeiError(data.message || "Search failed");
@@ -935,6 +942,36 @@ export default function OutletInventoryPage() {
                         {/* Results */}
                         <div className="overflow-y-auto flex-1 px-6 py-4 space-y-5">
 
+                            {/* ─── Complete History (timeline, oldest first) ─── */}
+                            {imeiResult && (imeiResult.timeline?.length || 0) > 0 && (
+                                <div>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-7 h-7 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
+                                            <History size={14} className="text-indigo-600 dark:text-indigo-400" />
+                                        </div>
+                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">مکمل History</h3>
+                                        <span className="ml-auto text-xs text-gray-400">{imeiResult.timeline!.length} events</span>
+                                    </div>
+                                    <ol className="relative border-l-2 border-indigo-100 dark:border-indigo-900/40 ml-3 space-y-3">
+                                        {imeiResult.timeline!.map((e, i) => {
+                                            const dot: Record<string, string> = {
+                                                purchased: "bg-violet-500", stock_in: "bg-green-500", transfer: "bg-amber-500",
+                                                order: "bg-blue-400", delivered: "bg-blue-600", cash_sale: "bg-emerald-600",
+                                                cash_sale_cancelled: "bg-gray-400", customer_return: "bg-red-500", vendor_return: "bg-rose-500",
+                                            };
+                                            return (
+                                                <li key={i} className="ml-4">
+                                                    <span className={`absolute -left-[7px] mt-1.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-boxdark ${dot[e.type] || "bg-gray-400"}`} />
+                                                    <p className="text-[10px] text-gray-400 font-medium">{e.date ? formatExactDate(e.date, "MMM D, YYYY h:mm A") : "—"}</p>
+                                                    <p className="text-xs font-black text-gray-800 dark:text-white">{e.title}</p>
+                                                    <p className="text-[11px] text-gray-500 dark:text-gray-400">{e.detail}</p>
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                </div>
+                            )}
+
                             {/* ─── Current Location ─── */}
                             {imeiResult && imeiResult.inventory.length > 0 && (
                                 <div>
@@ -955,8 +992,18 @@ export default function OutletInventoryPage() {
                                                         {item.color_variant && <span className="mt-1 inline-block px-2 py-0.5 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-[10px] font-bold">{item.color_variant}</span>}
                                                     </div>
                                                     <div className="text-right flex-shrink-0">
-                                                        <span className={`px-3 py-1 rounded-full text-xs font-black ${STATUS_COLORS[item.status] || "bg-gray-100 text-gray-600"}`}>{item.status}</span>
-                                                        <p className="text-xs text-gray-500 mt-1 font-medium">PKR {item.purchase_price?.toLocaleString()}</p>
+                                                        <div className="flex items-center justify-end gap-1.5">
+                                                            {item.is_used && <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300">Used</span>}
+                                                            <span className={`px-3 py-1 rounded-full text-xs font-black ${STATUS_COLORS[item.status] || "bg-gray-100 text-gray-600"}`}>{item.status}</span>
+                                                        </div>
+                                                        <p className="text-[11px] text-gray-500 mt-1.5 font-medium">Purchase (Cost): <span className="font-black text-gray-700 dark:text-gray-200">PKR {item.purchase_price?.toLocaleString()}</span></p>
+                                                        {(() => {
+                                                            // Price the piece actually went for (latest active cash sale), so cost vs sale is never confused.
+                                                            const sale = imeiResult.cashSales?.find(s => s.status !== "cancelled" && s.imei_serial === item.imei_serial);
+                                                            return sale ? (
+                                                                <p className="text-[11px] text-gray-500 mt-0.5 font-medium">Sold For: <span className="font-black text-emerald-600 dark:text-emerald-400">PKR {sale.final_price?.toLocaleString()}</span></p>
+                                                            ) : null;
+                                                        })()}
                                                     </div>
                                                 </div>
                                                 {item.outlet && (
@@ -973,42 +1020,197 @@ export default function OutletInventoryPage() {
                                 </div>
                             )}
 
-                            {/* ─── Order / Sale Record ─── */}
-                            {imeiResult?.deliveryRecord && (
+                            {/* ─── Purchased From (vendor) ─── */}
+                            {imeiResult && (imeiResult.purchaseHistory?.length || 0) > 0 && (
+                                <div>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-7 h-7 bg-violet-100 dark:bg-violet-900/30 rounded-lg flex items-center justify-center">
+                                            <Building2 size={14} className="text-violet-600 dark:text-violet-400" />
+                                        </div>
+                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">Purchased From (Vendor)</h3>
+                                        <span className="ml-auto text-xs text-gray-400">{imeiResult.purchaseHistory!.length} record</span>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {imeiResult.purchaseHistory!.map(p => (
+                                            <div key={p.id} className="bg-violet-50 dark:bg-violet-900/10 border border-violet-200 dark:border-violet-800/40 rounded-xl p-4">
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Vendor</p>
+                                                        <p className="text-gray-800 dark:text-white font-black mt-0.5">{p.vendor_name || "—"}</p>
+                                                        {p.vendor_phone && <p className="text-[10px] text-gray-500 font-mono">{p.vendor_phone}</p>}
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Invoice #</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5 font-mono">{p.invoice_number}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Purchase Price</p>
+                                                        <p className="text-gray-800 dark:text-white font-black mt-0.5">PKR {p.unit_price?.toLocaleString()}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Purchase Date</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{p.purchase_date ? formatExactDate(p.purchase_date, "MMM D, YYYY") : "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Received At</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{p.outlet?.name || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Payment</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{p.payment_status || "—"}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* ─── Cash Sale Record ─── */}
+                            {imeiResult && (imeiResult.cashSales?.length || 0) > 0 && (
+                                <div>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-7 h-7 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
+                                            <ShoppingBag size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                        </div>
+                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">Cash Sale Record</h3>
+                                        <span className="ml-auto text-xs text-gray-400">{imeiResult.cashSales!.length} record</span>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {imeiResult.cashSales!.map(s => {
+                                            const cancelled = s.status === "cancelled";
+                                            const cost = imeiResult.inventory.find(i => i.imei_serial === s.imei_serial)?.purchase_price;
+                                            const margin = cost != null ? s.final_price - cost : null;
+                                            return (
+                                                <div key={s.id} className={`rounded-xl p-4 border ${cancelled ? "bg-gray-50 dark:bg-gray-800/30 border-gray-200 dark:border-gray-700 opacity-75" : "bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/40"}`}>
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <p className="font-black text-gray-800 dark:text-white text-sm">{s.product_name}</p>
+                                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${cancelled ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"}`}>{cancelled ? "Cancelled" : "Sold"}</span>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Sale Price</p>
+                                                            <p className="text-emerald-600 dark:text-emerald-400 font-black mt-0.5">PKR {s.final_price?.toLocaleString()}</p>
+                                                            {s.quoted_price != null && s.quoted_price !== s.final_price && (
+                                                                <p className="text-[10px] text-gray-400">Quoted: PKR {s.quoted_price.toLocaleString()}</p>
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Cost / Margin</p>
+                                                            <p className="text-gray-800 dark:text-white font-bold mt-0.5">{cost != null ? `PKR ${cost.toLocaleString()}` : "—"}</p>
+                                                            {margin != null && (
+                                                                <p className={`text-[10px] font-bold ${margin >= 0 ? "text-emerald-600" : "text-red-600"}`}>{margin >= 0 ? "+" : ""}PKR {margin.toLocaleString()}</p>
+                                                            )}
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Sale Date</p>
+                                                            <p className="text-gray-800 dark:text-white font-bold mt-0.5">{formatExactDate(s.created_at, "MMM D, YYYY h:mm A")}</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Customer</p>
+                                                            <p className="text-gray-800 dark:text-white font-bold mt-0.5">{s.customer_name || "—"}</p>
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Phone / CNIC</p>
+                                                            <p className="text-gray-800 dark:text-white font-bold mt-0.5 font-mono">{s.customer_phone || "—"}</p>
+                                                            {s.customer_cnic && <p className="text-[10px] text-gray-500 font-mono">{s.customer_cnic}</p>}
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-gray-400 uppercase font-bold tracking-wide">Sold By / Outlet</p>
+                                                            <p className="text-gray-800 dark:text-white font-bold mt-0.5">{s.sold_by || "—"}</p>
+                                                            <p className="text-[10px] text-gray-500">{s.outlet?.name || "—"}{s.outlet?.code ? ` (${s.outlet.code})` : ""}</p>
+                                                        </div>
+                                                    </div>
+                                                    {cancelled && (
+                                                        <p className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 text-[11px] text-red-600 dark:text-red-400">
+                                                            Cancelled{s.cancelled_at ? ` on ${new Date(s.cancelled_at).toLocaleDateString("en-PK")}` : ""}{s.cancelled_reason ? ` — ${s.cancelled_reason}` : ""}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* ─── Returned to Vendor ─── */}
+                            {imeiResult && (imeiResult.vendorReturns?.length || 0) > 0 && (
+                                <div>
+                                    <div className="flex items-center gap-2 mb-3">
+                                        <div className="w-7 h-7 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center">
+                                            <RotateCcw size={14} className="text-rose-600 dark:text-rose-400" />
+                                        </div>
+                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">Returned to Vendor</h3>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {imeiResult.vendorReturns!.map(r => (
+                                            <div key={r.id} className="bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-800/40 rounded-xl p-3 text-xs flex items-start justify-between gap-3">
+                                                <div>
+                                                    <p className="font-bold text-gray-700 dark:text-gray-200">{r.vendor_name} <span className="font-mono text-gray-400">· {r.return_number}</span></p>
+                                                    <p className="text-[10px] text-gray-400 mt-0.5">{new Date(r.return_date).toLocaleDateString("en-PK")} · {r.outlet?.name || "—"}</p>
+                                                    {r.reason && <p className="text-[10px] text-gray-500 mt-0.5">{r.reason}</p>}
+                                                </div>
+                                                <span className="font-black text-gray-700 dark:text-gray-200 flex-shrink-0">PKR {r.unit_price?.toLocaleString()}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* ─── Installment Order / Delivery Record ─── */}
+                            {imeiResult && (imeiResult.installmentSales?.length || 0) > 0 && (
                                 <div>
                                     <div className="flex items-center gap-2 mb-3">
                                         <div className="w-7 h-7 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
                                             <ShoppingBag size={14} className="text-blue-600 dark:text-blue-400" />
                                         </div>
-                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">Sale / Order Record</h3>
+                                        <h3 className="font-black text-sm text-gray-800 dark:text-white">Installment Order / Delivery</h3>
+                                        <span className="ml-auto text-xs text-gray-400">{imeiResult.installmentSales!.length} record</span>
                                     </div>
-                                    <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/40 rounded-xl p-4">
-                                        <div className="grid grid-cols-2 gap-3 text-xs">
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Order Ref</p>
-                                                <p className="text-gray-800 dark:text-white font-black mt-0.5">{imeiResult.deliveryRecord.order_ref || "—"}</p>
+                                    <div className="space-y-2">
+                                        {imeiResult.installmentSales!.map(o => (
+                                            <div key={o.order_id} className="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/40 rounded-xl p-4">
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Order Ref</p>
+                                                        <p className="text-gray-800 dark:text-white font-black mt-0.5">{o.order_ref || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Status</p>
+                                                        <p className="text-blue-600 dark:text-blue-400 font-black mt-0.5">{o.order_status || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Outlet</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{o.outlet?.name || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Customer</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{o.customer_name || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Phone</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5 font-mono">{o.customer_phone || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Delivery Agent</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{o.delivery_agent || "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Order Date</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">{o.order_date ? formatExactDate(o.order_date, "MMM D, YYYY h:mm A") : "—"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Delivery Date</p>
+                                                        <p className="text-emerald-600 dark:text-emerald-400 font-black mt-0.5">{o.delivery_date ? formatExactDate(o.delivery_date, "MMM D, YYYY h:mm A") : "Not delivered"}</p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-gray-400 uppercase font-bold tracking-wide">Plan</p>
+                                                        <p className="text-gray-800 dark:text-white font-bold mt-0.5">PKR {o.total_amount?.toLocaleString()}</p>
+                                                        <p className="text-[10px] text-gray-500">Adv {o.advance_amount?.toLocaleString()} · {o.monthly_amount?.toLocaleString()} × {o.months}</p>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Status</p>
-                                                <p className="text-blue-600 dark:text-blue-400 font-black mt-0.5">{imeiResult.deliveryRecord.order_status || "—"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Customer</p>
-                                                <p className="text-gray-800 dark:text-white font-bold mt-0.5">{imeiResult.deliveryRecord.customer_name || "—"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Phone</p>
-                                                <p className="text-gray-800 dark:text-white font-bold mt-0.5 font-mono">{imeiResult.deliveryRecord.customer_phone || "—"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Outlet</p>
-                                                <p className="text-gray-800 dark:text-white font-bold mt-0.5">{imeiResult.deliveryRecord.outlet?.name || "—"}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-gray-400 uppercase font-bold tracking-wide">Date</p>
-                                                <p className="text-gray-800 dark:text-white font-bold mt-0.5">{imeiResult.deliveryRecord.order_date ? new Date(imeiResult.deliveryRecord.order_date).toLocaleDateString("en-PK") : "—"}</p>
-                                            </div>
-                                        </div>
+                                        ))}
                                     </div>
                                 </div>
                             )}
@@ -1033,7 +1235,7 @@ export default function OutletInventoryPage() {
                                                         <ArrowRightLeft size={12} className="text-amber-500 flex-shrink-0" />
                                                         <span className="text-xs font-bold text-gray-700 dark:text-gray-200">{t.to_outlet?.name || "Unknown"}</span>
                                                     </div>
-                                                    <p className="text-[10px] text-gray-400 mt-0.5">{new Date(t.created_at).toLocaleDateString("en-PK")}</p>
+                                                    <p className="text-[10px] text-gray-400 mt-0.5">{formatExactDate(t.created_at, "MMM D, YYYY h:mm A")}</p>
                                                 </div>
                                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black flex-shrink-0 ${
                                                     t.status === "Completed" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
